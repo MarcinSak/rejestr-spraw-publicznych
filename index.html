@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Rejestr Spraw Publicznych — demonstracyjny publiczny issue tracker projektów państwowych.">
+  <meta name="color-scheme" content="light">
+  <title>Rejestr Spraw Publicznych — Fakty, terminy, odpowiedzialność</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#app">Przejdź do treści</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/" aria-label="Rejestr Spraw Publicznych — strona główna">
+        <img src="assets/logo.svg" alt="" width="42" height="42">
+        <span class="brand-copy">
+          <strong>Rejestr Spraw Publicznych</strong>
+          <span>Fakty, terminy, odpowiedzialność</span>
+        </span>
+      </a>
+
+      <button class="menu-toggle" type="button" aria-label="Otwórz menu" aria-expanded="false" aria-controls="main-navigation">
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+        <span aria-hidden="true"></span>
+      </button>
+
+      <nav id="main-navigation" class="main-nav" aria-label="Główna nawigacja">
+        <a href="#/" data-nav="home">Start</a>
+        <a href="#/projects" data-nav="projects">Projekty</a>
+        <a href="#/methodology" data-nav="methodology">Metodologia</a>
+        <a href="#/about" data-nav="about">O projekcie</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="poc-banner" role="note">
+    <div class="page-shell">
+      <strong>Proof of concept:</strong>
+      <span>To demonstracyjny proof of concept. Część danych jest symulowana i wyraźnie oznaczona.</span>
+    </div>
+  </div>
+
+  <main id="app" tabindex="-1" aria-live="polite">
+    <noscript>
+      <section class="page-shell noscript-box">
+        <h1>JavaScript jest wymagany</h1>
+        <p>Ta demonstracja działa lokalnie w przeglądarce i potrzebuje włączonego JavaScriptu.</p>
+      </section>
+    </noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="page-shell footer-grid">
+      <div>
+        <strong>Rejestr Spraw Publicznych</strong>
+        <p>Demonstracyjny publiczny issue tracker projektów państwowych.</p>
+      </div>
+      <div>
+        <p><strong>Stan danych:</strong> 3 sierpnia 2026 r.</p>
+        <p>Dane symulowane nie są rzeczywistymi ustaleniami.</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="modal" id="source-modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <section class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-description">
+      <button class="modal-close" type="button" aria-label="Zamknij okno" data-close-modal>×</button>
+      <div id="modal-content"></div>
+    </section>
+  </div>
+</body>
+</html>
