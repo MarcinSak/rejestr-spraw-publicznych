@@ -114,40 +114,119 @@
     return Math.round((end.getTime() - start.getTime()) / 86400000);
   }
 
-  function deadlineCounter(deadline) {
-    const today = new Date();
-    today.setHours(12, 0, 0, 0);
-    const delta = daysBetween(today, parseLocalDate(deadline));
-    if (delta >= 0) {
+  function addMonthsClamped(date, monthsToAdd) {
+    const targetMonth = date.getMonth() + monthsToAdd;
+    const firstOfTarget = new Date(date.getFullYear(), targetMonth, 1, 12, 0, 0);
+    const lastDay = new Date(firstOfTarget.getFullYear(), firstOfTarget.getMonth() + 1, 0, 12, 0, 0).getDate();
+    return new Date(
+      firstOfTarget.getFullYear(),
+      firstOfTarget.getMonth(),
+      Math.min(date.getDate(), lastDay),
+      12, 0, 0
+    );
+  }
+
+  function calendarDuration(startValue, endValue) {
+    const start = typeof startValue === "string" ? parseLocalDate(startValue) : startValue;
+    const end = typeof endValue === "string" ? parseLocalDate(endValue) : endValue;
+    if (!start || !end) return null;
+
+    let from = new Date(start.getTime());
+    let to = new Date(end.getTime());
+    if (from > to) [from, to] = [to, from];
+
+    let totalMonths = (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth());
+    let cursor = addMonthsClamped(from, totalMonths);
+    if (cursor > to) {
+      totalMonths -= 1;
+      cursor = addMonthsClamped(from, totalMonths);
+    }
+
+    const years = Math.floor(totalMonths / 12);
+    const months = totalMonths % 12;
+    const days = Math.max(0, daysBetween(cursor, to));
+    return { years, months, days };
+  }
+
+  function polishPlural(value, forms) {
+    if (value === 1) return forms[0];
+    const mod10 = value % 10;
+    const mod100 = value % 100;
+    if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return forms[1];
+    return forms[2];
+  }
+
+  function formatCalendarDuration(parts) {
+    if (!parts) return "brak danych";
+    const values = [];
+    if (parts.years) values.push(`${parts.years} ${polishPlural(parts.years, ["rok", "lata", "lat"])}`);
+    if (parts.months) values.push(`${parts.months} ${polishPlural(parts.months, ["miesiąc", "miesiące", "miesięcy"])}`);
+    if (parts.days || !values.length) values.push(`${parts.days} ${polishPlural(parts.days, ["dzień", "dni", "dni"])}`);
+    return values.join(", ");
+  }
+
+  function deadlineState(item) {
+    const deadline = item?.deadline?.date;
+    const target = parseLocalDate(deadline);
+    if (!target) {
       return {
-        value: `${new Intl.NumberFormat("pl-PL").format(delta)} dni`,
-        note: "do oficjalnego końca projektu — licznik według daty urządzenia"
+        kind: "unknown",
+        label: "Termin",
+        value: "brak wyznaczonego terminu",
+        note: "Brak potwierdzonego bieżącego deadline'u",
+        className: "deadline--unknown"
       };
     }
+
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const deltaDays = daysBetween(today, target);
+
+    if (deltaDays === 0) {
+      return {
+        kind: "today",
+        label: "Termin przypada dziś",
+        value: "dzisiaj",
+        note: `Aktualny termin: ${formatDate(deadline)}`,
+        className: "deadline--today"
+      };
+    }
+
+    const future = deltaDays > 0;
+    const parts = calendarDuration(future ? today : target, future ? target : today);
     return {
-      value: `${new Intl.NumberFormat("pl-PL").format(Math.abs(delta))} dni po terminie`,
-      note: "licznik według daty urządzenia"
+      kind: future ? "future" : "overdue",
+      label: future ? "Do terminu" : "Po terminie",
+      value: formatCalendarDuration(parts),
+      note: `Aktualny termin: ${formatDate(deadline)}`,
+      className: future ? "deadline--future" : "deadline--overdue"
     };
   }
 
-  function plannedDelayLabel() {
-    const days = daysBetween(project.euDeadline, project.officialPeriodEnd);
-    const years = (days / 365.2425).toLocaleString("pl-PL", {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1
-    });
-    return `ok. ${years} roku`;
+  function deadlineChangeInfo(item) {
+    const tracking = item?.deadline?.changeTracking;
+    if (!tracking || tracking.status !== "verified") {
+      return {
+        value: "nie ustalono",
+        note: "Brak pełnej, potwierdzonej historii zmian terminu"
+      };
+    }
+    const count = Array.isArray(tracking.changes) ? tracking.changes.length : 0;
+    return {
+      value: `${count}×`,
+      note: count === 0 ? "Brak potwierdzonych zmian terminu" : `Potwierdzone zmiany terminu: ${count}`
+    };
   }
 
-  function currentDelayLabel() {
-    const today = new Date();
-    today.setHours(12, 0, 0, 0);
-    const days = Math.max(0, daysBetween(parseLocalDate(project.euDeadline), today));
-    const years = (days / 365.2425).toLocaleString("pl-PL", {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1
-    });
-    return `${years} roku (${new Intl.NumberFormat("pl-PL").format(days)} dni)`;
+  function referenceSpan(reference, item) {
+    if (!reference?.date || !item?.deadline?.date) return null;
+    return formatCalendarDuration(calendarDuration(reference.date, item.deadline.date));
+  }
+
+  function overdueDays(item) {
+    const state = deadlineState(item);
+    if (state.kind !== "overdue") return 0;
+    return Math.abs(daysBetween(item.deadline.date, new Date()));
   }
 
   function badge(key, short = false) {
@@ -310,32 +389,29 @@
   }
 
   function renderProjectCard(item) {
+    const deadline = deadlineState(item);
+    const changes = deadlineChangeInfo(item);
     return `
       <article class="card project-card">
-        <div class="project-card-content">
+        <div class="project-card-content project-card-content--compact">
           <div>
             <div class="cluster">
               <span class="status-chip">${escapeHtml(item.status)}</span>
-              ${badge("official", true)}
+              <span class="registry-id">${escapeHtml(item.id)}</span>
             </div>
             <h3><a href="${projectRoute("summary")}">${escapeHtml(item.title)}</a></h3>
-            <p class="muted">${escapeHtml(item.fullName)}</p>
-            <div class="project-meta">
-              <span><strong>ID:</strong> ${escapeHtml(item.id)}</span>
-              <span><strong>Obszar:</strong> ${escapeHtml(item.area.join(" / "))}</span>
-              <span><strong>Aktualizacja:</strong> ${formatDate(item.lastUpdated)}</span>
-            </div>
-            <div class="cluster" style="margin-top: 18px">
-              <a class="btn btn--primary" href="${projectRoute("summary")}">Otwórz kartę projektu</a>
-              <a class="btn btn--ghost" href="${projectRoute("claims")}">Sprawdź twierdzenia i dowody</a>
+            <p class="muted small">${escapeHtml(item.area.join(" · "))}</p>
+            ${item.statusContext ? `<p class="status-context">${escapeHtml(item.statusContext)}</p>` : ""}
+            <div class="cluster" style="margin-top: 16px">
+              <a class="btn btn--primary" href="${projectRoute("summary")}">Otwórz projekt</a>
             </div>
           </div>
-          <div class="project-kpis" aria-label="Najważniejsze parametry projektu">
-            <div class="project-kpi"><span>Planowane zakończenie</span><strong>${formatDate(item.officialPeriodEnd)}</strong></div>
-            <div class="project-kpi"><span>Budżet</span><strong>${formatCurrency(item.budgetTotal)}</strong></div>
-            <div class="project-kpi"><span>Termin UE</span><strong>${formatDate(item.euDeadline)}</strong></div>
-            <div class="project-kpi"><span>Otwarte pytania</span><strong>${item.openQuestions}</strong><div style="margin-top:6px">${badge("simulation", true)}</div></div>
-          </div>
+          <dl class="project-facts" aria-label="Najważniejsze parametry projektu">
+            <div><dt>Aktualny termin</dt><dd>${formatDate(item.deadline?.date)}</dd></div>
+            <div class="${escapeHtml(deadline.className)}"><dt>${escapeHtml(deadline.label)}</dt><dd>${escapeHtml(deadline.value)}</dd></div>
+            <div><dt>Instytucja prowadząca</dt><dd>${escapeHtml(item.leadInstitution || item.beneficiary)}</dd></div>
+            <div><dt>Zmiany terminu</dt><dd>${escapeHtml(changes.value)}</dd><small>${escapeHtml(changes.note)}</small></div>
+          </dl>
         </div>
       </article>
     `;
@@ -435,22 +511,23 @@
         item.id,
         item.title,
         item.fullName,
+        item.leadInstitution,
         item.beneficiary,
         item.partner,
         item.area.join(" ")
       ].join(" "));
       return (!query || haystack.includes(query))
         && (filters.status === "all" || item.statusKey === filters.status)
-        && (filters.institution === "all" || item.beneficiary === filters.institution || item.partner === filters.institution)
+        && (filters.institution === "all" || item.leadInstitution === filters.institution || item.beneficiary === filters.institution || item.partner === filters.institution)
         && (filters.area === "all" || item.area.includes(filters.area))
-        && (filters.year === "all" || item.officialPeriodEnd.startsWith(filters.year))
+        && (filters.year === "all" || (item.deadline?.date || "").startsWith(filters.year))
         && (filters.credibility === "all" || item.credibility === filters.credibility);
     });
 
     return items.sort((a, b) => {
-      if (filters.sort === "budget") return b.budgetTotal - a.budgetTotal;
+      if (filters.sort === "budget") return (b.budgetTotal || 0) - (a.budgetTotal || 0);
       if (filters.sort === "updated") return b.lastUpdated.localeCompare(a.lastUpdated);
-      return daysBetween(b.euDeadline, b.officialPeriodEnd) - daysBetween(a.euDeadline, a.officialPeriodEnd);
+      return overdueDays(b) - overdueDays(a);
     });
   }
 
@@ -460,19 +537,22 @@
       return `
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Projekt</th><th>Status</th><th>Instytucja</th><th>Termin UE</th><th>Planowane zakończenie</th><th>Budżet</th><th>Aktualizacja</th></tr></thead>
+            <thead><tr><th>Projekt</th><th>Status</th><th>Aktualny termin</th><th>Do / po terminie</th><th>Zmiany terminu</th><th>Instytucja</th><th>Aktualizacja</th></tr></thead>
             <tbody>
-              ${items.map((item) => `
+              ${items.map((item) => {
+                const deadline = deadlineState(item);
+                const changes = deadlineChangeInfo(item);
+                return `
                 <tr>
                   <td><strong><a href="${projectRoute("summary")}">${escapeHtml(item.title)}</a></strong><br><span class="muted small">${escapeHtml(item.id)}</span></td>
                   <td><span class="status-chip">${escapeHtml(item.status)}</span></td>
-                  <td>${escapeHtml(item.beneficiary)}</td>
-                  <td>${formatDate(item.euDeadline)}</td>
-                  <td>${formatDate(item.officialPeriodEnd)}</td>
-                  <td>${formatCurrency(item.budgetTotal)}</td>
+                  <td>${formatDate(item.deadline?.date)}</td>
+                  <td><span class="deadline-inline ${escapeHtml(deadline.className)}"><strong>${escapeHtml(deadline.value)}</strong></span></td>
+                  <td>${escapeHtml(changes.value)}</td>
+                  <td>${escapeHtml(item.leadInstitution || item.beneficiary)}</td>
                   <td>${formatDate(item.lastUpdated)}</td>
-                </tr>
-              `).join("")}
+                </tr>`;
+              }).join("")}
             </tbody>
           </table>
         </div>
@@ -482,18 +562,19 @@
   }
 
   function renderProject(activeTab) {
-    const countdown = deadlineCounter(project.officialPeriodEnd);
+    const deadline = deadlineState(project);
+    const changes = deadlineChangeInfo(project);
     return `
       <section class="project-hero">
         <div class="page-shell">
           <nav class="breadcrumbs" aria-label="Okruszki">
-            <a href="#/">Start</a><span>›</span><a href="#/projects">Projekty</a><span>›</span><span>${escapeHtml(project.id)}</span>
+            <a href="#/">Start</a><span>›</span><a href="#/projects">Projekty</a><span>›</span><span>${escapeHtml(project.acronym || project.title)}</span>
           </nav>
           <div class="project-title-row">
             <div>
               <div class="cluster">
                 <span class="status-chip">${escapeHtml(project.status)}</span>
-                ${badge("official")}
+                <span class="registry-id">${escapeHtml(project.id)}</span>
                 <span class="small muted">Stan danych: ${formatDate(project.lastUpdated)}</span>
               </div>
               <h1>${escapeHtml(project.title)}</h1>
@@ -505,16 +586,16 @@
             </div>
           </div>
 
-          <div class="metric-grid">
-            ${metric("Oficjalny termin", formatDate(project.officialPeriodEnd), "Koniec okresu realizacji", "official")}
-            ${metric("Termin obowiązku UE", formatDate(project.euDeadline), "Termin wdrożenia regulacji", "official")}
-            ${metric("Orientacyjne opóźnienie", plannedDelayLabel(), "Uproszczony wskaźnik do planowanego końca; NIK: 7 lat", "independent")}
-            ${metric("Budżet projektu", formatCurrency(project.budgetTotal), "UE + współfinansowanie krajowe", "official")}
-            ${metric("Instytucja prowadząca", project.beneficiary, "Beneficjent projektu", "official")}
-            ${metric("Partner", project.partner, "Partner projektu", "official")}
-            ${metric("Ostatnia aktualizacja", formatDate(project.lastUpdated), "Stan danych w demonstracji", "official")}
-            ${metric("Licznik terminu", countdown.value, countdown.note, "official")}
+          <div class="metric-grid metric-grid--core">
+            ${metric(project.deadline?.label || "Aktualny termin", formatDate(project.deadline?.date), project.deadline?.basis || "Bieżący deadline projektu", project.deadline?.credibility || "noData")}
+            ${metric(deadline.label, deadline.value, `${deadline.note}. Zielony oznacza wyłącznie, że bieżący termin jeszcze nie minął.`, project.deadline?.credibility || "noData", deadline.className)}
+            ${metric("Zmiany terminu", changes.value, changes.note, project.deadline?.changeTracking?.status === "verified" ? "official" : "noData")}
+            ${metric("Instytucja prowadząca", project.leadInstitution || project.beneficiary, "Główna instytucja prowadząca sprawę", "official")}
+            ${project.budgetTotal != null ? metric("Budżet projektu", formatCurrency(project.budgetTotal), "Pokazywany tylko, gdy dane są dostępne", "official") : ""}
+            ${metric("Ostatnia aktualizacja", formatDate(project.lastUpdated), "Stan danych w rejestrze", "official")}
           </div>
+
+          ${renderReferenceDates(project)}
 
           <div class="progress-panel">
             <div class="progress-copy">
@@ -557,14 +638,48 @@
     `;
   }
 
-  function metric(label, value, note, credibility) {
+  function metric(label, value, note, credibility, extraClass = "") {
     return `
-      <div class="metric">
+      <div class="metric ${escapeHtml(extraClass)}">
         <span class="metric-label">${escapeHtml(label)}</span>
         <strong>${escapeHtml(value)}</strong>
         <small>${escapeHtml(note)}</small>
         <div style="margin-top:8px">${badge(credibility, true)}</div>
       </div>
+    `;
+  }
+
+  function renderReferenceDates(item) {
+    const references = Array.isArray(item.referenceDates) ? item.referenceDates : [];
+    if (!references.length) return "";
+    return `
+      <section class="reference-dates" aria-labelledby="reference-dates-title">
+        <div class="reference-dates-heading">
+          <div>
+            <span class="metric-label">Element opcjonalny</span>
+            <h2 id="reference-dates-title">Dodatkowe terminy i punkty odniesienia</h2>
+          </div>
+          <p>Ta sekcja pojawia się tylko wtedy, gdy projekt ma ważny termin zewnętrzny, np. ustawowy, unijny, umowny lub wynikający z uchwały.</p>
+        </div>
+        <div class="reference-date-list">
+          ${references.map((reference) => {
+            const span = referenceSpan(reference, item);
+            return `
+              <article class="reference-date-row">
+                <div>
+                  <strong>${escapeHtml(reference.label)}</strong>
+                  <span>${escapeHtml(reference.type || "punkt odniesienia")}</span>
+                </div>
+                <div class="reference-date-value">${formatDate(reference.date)}</div>
+                <div class="reference-date-context">
+                  ${span ? `<strong>Do bieżącego terminu projektu: ${escapeHtml(span)}</strong>` : ""}
+                  <p>${escapeHtml(reference.note || "")}</p>
+                </div>
+                <div>${sourceButtons(reference.sourceIds || [])}</div>
+              </article>`;
+          }).join("")}
+        </div>
+      </section>
     `;
   }
 
@@ -597,9 +712,10 @@
       </div>
       ${confirmedOnly ? "" : renderConflictCard()}
       <div class="card card-body" style="margin-top:16px">
-        <h3>Uproszczony licznik opóźnienia</h3>
-        <p>Od terminu 21.12.2020 r. do dzisiejszej daty urządzenia upłynęło <strong>${currentDelayLabel()}</strong>. Do oficjalnego końca projektu 31.12.2027 r. wskaźnik wynosi ${plannedDelayLabel()}.</p>
-        <div class="disclaimer"><strong>Jak to rozumieć:</strong> jest to techniczna kalkulacja względem terminu wdrożenia regulacji. Nie stanowi dowodu na indywidualną winę osoby ani samodzielnego ustalenia zaniedbania.</div>
+        <h3>Jak czytać terminy w rejestrze?</h3>
+        <p><strong>Bieżący deadline</strong> jest pokazywany zawsze w tym samym miejscu. Jeżeli jeszcze nie minął, rejestr pokazuje dokładny czas pozostały do terminu; po jego przekroczeniu — dokładny czas opóźnienia w latach, miesiącach i dniach.</p>
+        <p>Terminy zewnętrzne, takie jak obowiązek wynikający z prawa UE, ustawy, umowy lub uchwały, są prezentowane osobno jako <strong>punkty odniesienia</strong>. Dzięki temu projekt bez związku z UE nie ma sztucznego pola „Termin UE”.</p>
+        <div class="disclaimer"><strong>Ważne:</strong> zielony licznik oznacza wyłącznie, że aktualny termin projektu jeszcze nie minął. Nie wyklucza wcześniejszych opóźnień względem innych, udokumentowanych terminów.</div>
       </div>
       <div class="card card-body" style="margin-top:16px">
         <h3>Legenda statusów danych</h3>
@@ -1015,8 +1131,8 @@
     DATA.projects.forEach((item) => entries.push({
       type: "Projekt",
       title: item.title,
-      subtitle: `${item.id} · ${item.beneficiary}`,
-      searchText: [item.id, item.title, item.fullName, item.acronym, item.area.join(" ")].join(" "),
+      subtitle: `${item.id} · ${item.leadInstitution || item.beneficiary}`,
+      searchText: [item.id, item.title, item.fullName, item.acronym, item.leadInstitution, item.beneficiary, item.partner, item.area.join(" ")].join(" "),
       route: projectRoute("summary")
     }));
 

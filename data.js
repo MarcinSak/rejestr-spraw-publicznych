@@ -180,7 +180,7 @@ window.PROJECT_DATA = {
 
   projects: [
     {
-      id: "AML-PL-001",
+      id: "RSP-000001",
       slug: "aml-polska",
       acronym: "AML",
       title: "Wdrożenie systemu Advanced Mobile Location w Polsce",
@@ -188,11 +188,45 @@ window.PROJECT_DATA = {
       area: ["bezpieczeństwo publiczne", "cyfryzacja", "numer alarmowy 112"],
       status: "Opóźniony / w realizacji",
       statusKey: "delayed-active",
+      statusContext: "Opóźnienie dotyczy wcześniejszego obowiązku regulacyjnego; bieżący termin projektu jeszcze nie upłynął.",
       credibility: "official",
+
+      /* Stały element modelu: bieżący termin projektu.
+       * date może być null, gdy projekt nie ma wyznaczonego terminu.
+       * Historia zmian jest osobnym, audytowalnym elementem — brak wpisów nie oznacza automatycznie, że termin nigdy nie był zmieniany.
+       */
+      deadline: {
+        label: "Aktualny termin realizacji",
+        date: "2027-12-31",
+        basis: "Koniec oficjalnego okresu realizacji projektu",
+        credibility: "official",
+        sourceIds: ["S1", "S7"],
+        changeTracking: {
+          status: "not-established",
+          changes: []
+        }
+      },
+
+      /* Elementy opcjonalne. Mogą dotyczyć prawa UE, ustawy, umowy, KPO,
+       * uchwały rządu lub innego punktu odniesienia. Nie są traktowane
+       * jako uniwersalny „deadline projektu”.
+       */
+      referenceDates: [
+        {
+          id: "REF-001",
+          label: "Termin wdrożenia wymogów UE",
+          date: "2020-12-21",
+          type: "obowiązek prawny",
+          credibility: "official",
+          sourceIds: ["S8", "S3"],
+          note: "Punkt odniesienia używany przez NIK do oceny opóźnienia. Nie jest to pierwotny termin realizacji obecnego projektu finansowanego w latach 2024–2027."
+        }
+      ],
+
       officialPeriodStart: "2024-07-01",
       officialPeriodEnd: "2027-12-31",
-      euDeadline: "2020-12-21",
       officialLaunchPlan: "2027",
+      leadInstitution: "Urząd Komunikacji Elektronicznej",
       beneficiary: "Urząd Komunikacji Elektronicznej",
       partner: "Ministerstwo Cyfryzacji",
       budgetTotal: 32673112.00,
@@ -523,7 +557,7 @@ window.PROJECT_DATA = {
 
   questions: [
     {
-      id: "AML-Q-001",
+      id: "Q-001",
       addressee: "Urząd Komunikacji Elektronicznej",
       text: "Proszę udostępnić aktualny harmonogram projektu z kamieniami milowymi, właścicielami i stanem realizacji.",
       sentDate: "2026-07-20",
@@ -536,7 +570,7 @@ window.PROJECT_DATA = {
       simulation: true
     },
     {
-      id: "AML-Q-002",
+      id: "Q-002",
       addressee: "Ministerstwo Cyfryzacji",
       text: "Dlaczego przyjęto 42-miesięczny harmonogram i jakie warianty krótszego wdrożenia analizowano?",
       sentDate: "2026-07-20",
@@ -549,7 +583,7 @@ window.PROJECT_DATA = {
       simulation: true
     },
     {
-      id: "AML-Q-003",
+      id: "Q-003",
       addressee: "Urząd Komunikacji Elektronicznej",
       text: "Czy podpisano umowę z głównym wykonawcą systemu? Jeśli tak, kiedy, z kim i za jaką kwotę?",
       sentDate: "2026-07-25",
@@ -562,7 +596,7 @@ window.PROJECT_DATA = {
       simulation: true
     },
     {
-      id: "AML-Q-004",
+      id: "Q-004",
       addressee: "Ministerstwo Spraw Wewnętrznych i Administracji",
       text: "Jakie warunki muszą zostać spełnione, aby MSWiA rozpoczęło dostosowanie wszystkich CPR?",
       sentDate: null,
@@ -575,7 +609,7 @@ window.PROJECT_DATA = {
       simulation: true
     },
     {
-      id: "AML-Q-005",
+      id: "Q-005",
       addressee: "Urząd Komunikacji Elektronicznej",
       text: "Jakie są aktualne ryzyka niedotrzymania terminu 31.12.2027?",
       sentDate: "2026-07-28",
@@ -588,7 +622,7 @@ window.PROJECT_DATA = {
       simulation: true
     },
     {
-      id: "AML-Q-006",
+      id: "Q-006",
       addressee: "Ministerstwo Cyfryzacji",
       text: "Z czego wynika różnica między publicznymi szacunkami 67 i 28 uratowanych osób rocznie? Proszę podać źródła pierwotne, założenia i metodologię obu wyliczeń.",
       sentDate: null,
@@ -837,14 +871,14 @@ window.PROJECT_DATA = {
       statementB: "28 uratowanych osób rocznie oraz 275 przypadków ograniczenia poważnych obrażeń",
       sourceB: "S12",
       explanation: "Źródła podają różne wartości i nie przedstawiają w jednym miejscu porównywalnej metodologii. Portal nie rozstrzyga, która liczba jest poprawna.",
-      controlQuestionId: "AML-Q-006"
+      controlQuestionId: "Q-006"
     }
   ],
 
   changeHistory: [
     {
       date: "2026-07-20",
-      title: "Dodano pytania AML-Q-001 i AML-Q-002",
+      title: "Dodano pytania Q-001 i Q-002",
       description: "Wpis demonstracyjny pokazujący historię pracy redakcyjnej.",
       credibility: "simulation",
       simulation: true
