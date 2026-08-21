@@ -1899,3 +1899,254 @@ tbody tr:hover {
     background: #fff;
   }
 }
+
+/* === V2: uniwersalny model terminów i identyfikatorów === */
+.registry-id {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink-600);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-context {
+  max-width: 72ch;
+  margin: 10px 0 0;
+  color: var(--ink-600);
+  font-size: 0.84rem;
+}
+
+.project-card-content--compact {
+  grid-template-columns: minmax(0, 1fr) minmax(420px, 0.9fr);
+  align-items: center;
+}
+
+.project-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.project-facts > div {
+  min-height: 88px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.project-facts > div:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+
+.project-facts > div:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+
+.project-facts dt {
+  margin-bottom: 5px;
+  color: var(--ink-500);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.project-facts dd {
+  margin: 0;
+  color: var(--navy-950);
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-facts small {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-600);
+  font-size: 0.7rem;
+}
+
+.deadline--future {
+  border-color: #b8dec9 !important;
+  background: #f0faf4 !important;
+}
+
+.deadline--future strong,
+.deadline--future dd,
+.deadline-inline.deadline--future {
+  color: #17663f !important;
+}
+
+.deadline--overdue {
+  border-color: #e6b5b5 !important;
+  background: #fff4f4 !important;
+}
+
+.deadline--overdue strong,
+.deadline--overdue dd,
+.deadline-inline.deadline--overdue {
+  color: #9a3030 !important;
+}
+
+.deadline--today {
+  border-color: #e4ca83 !important;
+  background: #fff9e8 !important;
+}
+
+.deadline--today strong,
+.deadline--today dd,
+.deadline-inline.deadline--today {
+  color: #7d5b08 !important;
+}
+
+.deadline--unknown {
+  border-color: var(--line-strong) !important;
+  background: var(--surface-soft) !important;
+}
+
+.deadline-inline {
+  display: inline-flex;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-grid--core {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metric {
+  font-variant-numeric: tabular-nums;
+}
+
+.reference-dates {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+}
+
+.reference-dates-heading {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
+  align-items: end;
+  gap: 24px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-soft);
+  border-radius: 11px 11px 0 0;
+}
+
+.reference-dates-heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.reference-dates-heading p {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--ink-600);
+  font-size: 0.8rem;
+}
+
+.reference-date-list {
+  display: grid;
+}
+
+.reference-date-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) 150px minmax(280px, 1.4fr) minmax(190px, 0.8fr);
+  align-items: start;
+  gap: 18px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.reference-date-row:last-child {
+  border-bottom: 0;
+}
+
+.reference-date-row > div:first-child {
+  display: grid;
+  gap: 3px;
+}
+
+.reference-date-row > div:first-child span {
+  color: var(--ink-600);
+  font-size: 0.75rem;
+}
+
+.reference-date-value {
+  color: var(--navy-950);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.reference-date-context strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink-900);
+  font-size: 0.82rem;
+}
+
+.reference-date-context p {
+  margin: 0;
+  color: var(--ink-600);
+  font-size: 0.78rem;
+}
+
+/* Banner PoC jest teraz pierwszym elementem strony, ponad nawigacją. */
+.poc-banner {
+  border-bottom: 1px solid #ead8a6;
+  background: #fff9e8;
+  color: #674d0f;
+}
+
+.site-footer a {
+  color: inherit;
+}
+
+@media (max-width: 980px) {
+  .project-card-content--compact,
+  .reference-dates-heading {
+    grid-template-columns: 1fr;
+  }
+
+  .metric-grid--core {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reference-date-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .project-facts,
+  .metric-grid--core,
+  .reference-date-row {
+    grid-template-columns: 1fr;
+  }
+
+  .project-facts > div,
+  .project-facts > div:nth-child(odd),
+  .project-facts > div:nth-last-child(-n + 2) {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .project-facts > div:last-child {
+    border-bottom: 0;
+  }
+}
